@@ -1,1 +1,0 @@
-export * from "./amneziaWg.service";

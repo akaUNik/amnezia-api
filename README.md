@@ -1,90 +1,88 @@
 # Amnezia API
 
-![Node](https://img.shields.io/badge/node-%3E%3D18-339933?logo=node.js&logoColor=white)
-![Fastify](https://img.shields.io/badge/fastify-5.x-000000?logo=fastify&logoColor=white)
+![Python](https://img.shields.io/badge/python-%3E%3D3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/fastapi-0.x-009688?logo=fastapi&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
-**Русский** · [English](README_EN.md)
+FastAPI service for remote Amnezia VPN management. It exposes a compact authenticated API for client provisioning, server status, backup import/export, and protocol-specific operations for AmneziaWG, AmneziaWG 2.0, and Xray.
 
-API предназначен для удаленного управления Amnezia и упрощения доступа к управлению VPN посредством программирования — для интеграции с приложениями, админ-панелями и ботами.
+## Supported Protocols
 
-## Поддерживаемые протоколы
+- `amneziawg`
+- `amneziawg2`
+- `xray`
 
-- **AmneziaWG**
-- **AmneziaWG 2.0**
-- **Xray**
+## Quick Start
 
-## Быстрый старт
-
-### Установка и запуск
+### Local development
 
 ```bash
-# Клонировать репозиторий
-git clone https://github.com/kyoresuas/amnezia-api.git
-
-# Перейти в репозиторий
-cd ./amnezia-api
-
-# Запустить API
 bash ./scripts/setup.sh
 ```
 
-### Конфигурация
+`./scripts/setup.sh` prepares `.env`, generates a fresh `FASTIFY_API_KEY`, auto-detects `SERVER_PUBLIC_HOST` and `DOCKER_GID` when possible, then starts the app with reload enabled.
 
-Конфигурация генерируется автоматически при запуске `./scripts/setup.sh`.
+The service reads `FASTIFY_ROUTES` for host and port compatibility with the previous deployment model.
 
-- **`.env.example`**: пример конфигурации
-- **`.env`**: ваша конфигурация
+### Docker
 
-## Документация API
-
-Swagger UI поднимается на маршруте **`/docs`**. Откройте в браузере:
-
-- `http://<ваш_айпи>/docs`
-
-Изучите там схемы, параметры, примеры запросов и ответы.
-
-## Аутентификация
-
-Все маршруты защищены preHandler-ом и требуют заголовок:
-
-- `x-api-key: <FASTIFY_API_KEY>`
-
-Где `FASTIFY_API_KEY` задаётся в `.env`.
-
-## Структура проекта
-
-<details>
-<summary>Показать структуру</summary>
-
-```
-├─ /scripts [скрипты]
-├─ /src [корень]
-│  ├─ /config [инициализация проекта]
-│  ├─ /constants [константы]
-│  ├─ /contracts [настройки сервисов]
-│  ├─ /controllers [контроллеры для маршрутов API]
-│  ├─ /handlers [обработчики запросов API]
-│  ├─ /helpers [специализированные помощники]
-│  ├─ /locales [файлы перевода]
-│  ├─ /middleware [промежуточное ПО для маршрутов API]
-│  ├─ /schemas [схемы маршрутов API для Swagger и валидации]
-│  ├─ /services [сервисы]
-│  ├─ /tasks [отложенные задачи]
-│  ├─ /types [типизация]
-│  ├─ /utils [вспомогательные функции]
-│  └─ main.ts [файл запуска]
-├─ .env.example [пример конфигурации]
-└─ .env [конфигурация разработчика]
+```bash
+bash ./scripts/setup.sh --env-only
+docker compose up --build
 ```
 
-</details>
+Review `.env` after the setup step and make sure `SERVER_PUBLIC_HOST` matches the public address your VPN clients should use.
 
-## Связаться со мной
+The container expects access to the Docker socket so it can inspect and manage the protocol containers.
 
-- **Telegram:** @stercuss
-- **Email:** hey@kyoresuas.com
+## API
 
-## Лицензия
+- Swagger UI: `http://<server>/docs`
+- OpenAPI JSON: `http://<server>/openapi.json`
+- Metrics: `http://<server>/metrics`
+- Healthcheck: `http://<server>/healthz`
 
-MIT — см. файл `LICENSE`.
+All application routes except `/healthz` and `/metrics` require:
+
+```http
+x-api-key: <FASTIFY_API_KEY>
+```
+
+## Configuration
+
+The primary runtime settings live in `.env`:
+
+- `FASTIFY_ROUTES`
+- `FASTIFY_API_KEY`
+- `PROTOCOLS_ENABLED`
+- `SERVER_ID`
+- `SERVER_NAME`
+- `SERVER_REGION`
+- `SERVER_WEIGHT`
+- `SERVER_MAX_PEERS`
+- `SERVER_PUBLIC_HOST`
+- `ENV`
+
+If `PROTOCOLS_ENABLED` is empty, the service auto-detects supported protocols from running Docker containers.
+
+## Testing
+
+```bash
+uv run pytest
+```
+
+## Project Layout
+
+```text
+app/
+  api/
+  core/
+  integrations/
+  models/
+  services/
+tests/
+```
+
+## License
+
+MIT. See `LICENSE`.

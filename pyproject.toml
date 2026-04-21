@@ -1,0 +1,48 @@
+[project]
+name = "amnezia-api"
+version = "1.0.0"
+description = "FastAPI service for managing Amnezia VPN protocols"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "apscheduler>=3.10,<4.0",
+  "fastapi>=0.115,<1.0",
+  "prometheus-client>=0.21,<1.0",
+  "psutil>=6.0,<7.0",
+  "pydantic-settings>=2.5,<3.0",
+  "uvicorn>=0.32,<1.0",
+]
+
+[dependency-groups]
+dev = [
+  "httpx>=0.28,<1.0",
+  "hatchling>=1.27,<2.0",
+  "pytest>=8.3,<9.0",
+  "pytest-asyncio>=0.24,<1.0",
+  "ruff>=0.8,<1.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.27,<2.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/api/routes.py" = ["B008"]
+
+[tool.uv]
+default-groups = ["dev"]

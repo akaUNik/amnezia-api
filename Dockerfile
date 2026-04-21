@@ -1,50 +1,30 @@
-FROM node:22-bookworm-slim AS deps
-WORKDIR /app
-
-COPY package.json package-lock.json ./
-RUN npm ci
-
 FROM docker:cli AS dockercli
 
-FROM node:22-bookworm-slim AS build
+FROM python:3.12-slim AS runtime
 WORKDIR /app
 
-COPY --from=deps /app/node_modules ./node_modules
-COPY package.json package-lock.json ./
-COPY tsconfig.json eslint.config.mjs nodemon.json ./
-COPY src ./src
-COPY scripts ./scripts
-
-RUN npm run build \
-  && rm -rf ./dist \
-  && cp -R ./build ./dist \
-  && rm -rf ./build
-
-FROM node:22-bookworm-slim AS prod_deps
-WORKDIR /app
-
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
-
-FROM node:22-bookworm-slim AS runtime
-WORKDIR /app
-
-ENV NODE_ENV=production
+ENV PYTHONUNBUFFERED=1
 ENV ENV=production
+ENV PATH="/app/.venv/bin:${PATH}"
 
 COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
 
-RUN useradd -r -u 10001 -g root appuser
-USER 10001
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends curl ca-certificates \
+  && rm -rf /var/lib/apt/lists/* \
+  && pip install --no-cache-dir uv \
+  && useradd -r -u 10001 -g root appuser
 
-COPY --from=prod_deps /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-COPY package.json ./
+COPY pyproject.toml README.md ./
+RUN uv sync --no-dev
+
+COPY app ./app
+
+USER 10001
 
 EXPOSE 4001
 
 HEALTHCHECK --interval=10s --timeout=3s --start-period=15s --retries=6 \
-  CMD node -e "fetch('http://127.0.0.1:4001/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  CMD python -c "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:4001/healthz').status == 200 else 1)"
 
-CMD ["node", "dist/main.js"]
-
+CMD ["python", "-m", "app.main"]
